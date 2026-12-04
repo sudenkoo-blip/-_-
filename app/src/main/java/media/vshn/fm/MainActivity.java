@@ -99,16 +99,15 @@ public class MainActivity extends Activity {
         page.addView(controls, controlsP);
 
         ImageView telegram = new ImageView(this);
-        telegram.setImageResource(R.drawable.ic_telegram_mark);
-        telegram.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
-        telegram.setPadding(dp(14), dp(14), dp(14), dp(14));
-        telegram.setAdjustViewBounds(true);
+        telegram.setImageResource(R.drawable.telegram_button);
+        telegram.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        telegram.setPadding(0, 0, 0, 0);
         telegram.setContentDescription("Telegram — відкрити канал Вишня FM");
         GradientDrawable telegramBg = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
             new int[]{Color.rgb(49, 190, 240), Color.rgb(0, 126, 190)});
         telegramBg.setShape(GradientDrawable.OVAL);
         telegramBg.setStroke(dp(2), 0x55FFFFFF);
-        telegram.setBackground(telegramBg);
+        telegram.setBackground(null);
         telegram.setElevation(dp(5));
         LinearLayout.LayoutParams telegramP = new LinearLayout.LayoutParams(dp(58), dp(58));
         telegramP.rightMargin = dp(22);
