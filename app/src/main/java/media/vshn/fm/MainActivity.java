@@ -228,14 +228,14 @@ public class MainActivity extends Activity {
             paint.setShadowLayer(0, 0, 0, Color.TRANSPARENT);
 
             if (!isPlaying) {
-                // Slightly oversized play triangle with a beveled, raised edge.
+                // True equilateral play triangle: all three sides are equal.
+                // Side length = 27 dp; height = side * sqrt(3) / 2.
+                float halfSide = 13.5f * unit;
+                float halfHeight = 11.691f * unit;
                 Path triangle = new Path();
-                triangle.moveTo(cx - 8f * unit, cy - 16f * unit);
-                triangle.quadTo(cx - 8f * unit, cy - 18f * unit, cx - 5.5f * unit, cy - 16.5f * unit);
-                triangle.lineTo(cx + 14f * unit, cy - 1.2f * unit);
-                triangle.quadTo(cx + 16.5f * unit, cy, cx + 14f * unit, cy + 1.8f * unit);
-                triangle.lineTo(cx - 5.5f * unit, cy + 16.5f * unit);
-                triangle.quadTo(cx - 8f * unit, cy + 18f * unit, cx - 8f * unit, cy + 16f * unit);
+                triangle.moveTo(cx - halfHeight, cy - halfSide);
+                triangle.lineTo(cx + halfHeight, cy);
+                triangle.lineTo(cx - halfHeight, cy + halfSide);
                 triangle.close();
 
                 paint.setColor(0x99000000);
