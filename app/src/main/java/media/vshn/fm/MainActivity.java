@@ -230,12 +230,12 @@ public class MainActivity extends Activity {
             if (!isPlaying) {
                 // Slightly oversized play triangle with a beveled, raised edge.
                 Path triangle = new Path();
-                triangle.moveTo(cx - 10f * unit, cy - 19f * unit);
-                triangle.quadTo(cx - 10f * unit, cy - 21f * unit, cx - 7f * unit, cy - 19f * unit);
-                triangle.lineTo(cx + 17f * unit, cy - 1.5f * unit);
-                triangle.quadTo(cx + 20f * unit, cy, cx + 17f * unit, cy + 2f * unit);
-                triangle.lineTo(cx - 7f * unit, cy + 19f * unit);
-                triangle.quadTo(cx - 10f * unit, cy + 21f * unit, cx - 10f * unit, cy + 18f * unit);
+                triangle.moveTo(cx - 8f * unit, cy - 16f * unit);
+                triangle.quadTo(cx - 8f * unit, cy - 18f * unit, cx - 5.5f * unit, cy - 16.5f * unit);
+                triangle.lineTo(cx + 14f * unit, cy - 1.2f * unit);
+                triangle.quadTo(cx + 16.5f * unit, cy, cx + 14f * unit, cy + 1.8f * unit);
+                triangle.lineTo(cx - 5.5f * unit, cy + 16.5f * unit);
+                triangle.quadTo(cx - 8f * unit, cy + 18f * unit, cx - 8f * unit, cy + 16f * unit);
                 triangle.close();
 
                 paint.setColor(0x99000000);
@@ -248,7 +248,7 @@ public class MainActivity extends Activity {
                 canvas.drawPath(triangle, paint);
                 paint.setShader(null);
                 paint.setStyle(Paint.Style.STROKE);
-                paint.setStrokeWidth(1.15f * unit);
+                paint.setStrokeWidth(1.35f * unit);
                 paint.setColor(0xCCFFFFFF);
                 canvas.drawPath(triangle, paint);
                 paint.setStyle(Paint.Style.FILL);
