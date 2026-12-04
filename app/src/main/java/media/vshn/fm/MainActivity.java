@@ -14,14 +14,11 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.Gravity;
-import android.view.View;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.ScrollView;
 import android.widget.TextView;
 
 public class MainActivity extends Activity {
-    private static final String STREAM_URL = "https://stream.vshn.media/source";
     private TextView status;
     private TextView playButton;
     private boolean playing = false;
@@ -95,12 +92,22 @@ public class MainActivity extends Activity {
         controlsP.bottomMargin = dp(6);
         page.addView(controls, controlsP);
 
-        TextView hd = new TextView(this);
-        hd.setText("HD");
-        hd.setTextColor(Color.rgb(205, 160, 150));
-        hd.setTextSize(14);
-        hd.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-        controls.addView(hd, new LinearLayout.LayoutParams(dp(72), -2));
+        TextView telegram = new TextView(this);
+        telegram.setText("➤");
+        telegram.setContentDescription("Telegram — відкрити канал Вишня FM");
+        telegram.setTextColor(Color.WHITE);
+        telegram.setTextSize(25);
+        telegram.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        telegram.setGravity(Gravity.CENTER);
+        telegram.setRotation(-25f);
+        GradientDrawable telegramBg = new GradientDrawable();
+        telegramBg.setShape(GradientDrawable.OVAL);
+        telegramBg.setColor(Color.rgb(35, 160, 220));
+        telegram.setBackground(telegramBg);
+        LinearLayout.LayoutParams telegramP = new LinearLayout.LayoutParams(dp(52), dp(52));
+        telegramP.rightMargin = dp(20);
+        controls.addView(telegram, telegramP);
+        telegram.setOnClickListener(v -> startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://t.me/vshn_media"))));
 
         playButton = new TextView(this);
         playButton.setText("▶");
@@ -113,8 +120,8 @@ public class MainActivity extends Activity {
         circle.setStroke(dp(1), 0x66E7C9C2);
         playButton.setBackground(circle);
         LinearLayout.LayoutParams playP = new LinearLayout.LayoutParams(dp(76), dp(76));
-        playP.leftMargin = dp(16);
-        playP.rightMargin = dp(16);
+        playP.leftMargin = dp(4);
+        playP.rightMargin = dp(20);
         controls.addView(playButton, playP);
         playButton.setOnClickListener(v -> toggleRadio());
 
@@ -123,7 +130,7 @@ public class MainActivity extends Activity {
         share.setTextColor(Color.WHITE);
         share.setTextSize(25);
         share.setGravity(Gravity.CENTER);
-        controls.addView(share, new LinearLayout.LayoutParams(dp(72), dp(60)));
+        controls.addView(share, new LinearLayout.LayoutParams(dp(52), dp(60)));
         share.setOnClickListener(v -> {
             Intent send = new Intent(Intent.ACTION_SEND);
             send.setType("text/plain");
