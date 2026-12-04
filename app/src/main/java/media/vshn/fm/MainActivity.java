@@ -100,8 +100,9 @@ public class MainActivity extends Activity {
 
         ImageView telegram = new ImageView(this);
         telegram.setImageResource(R.drawable.ic_telegram_mark);
-        telegram.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        telegram.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
         telegram.setPadding(dp(14), dp(14), dp(14), dp(14));
+        telegram.setAdjustViewBounds(true);
         telegram.setContentDescription("Telegram — відкрити канал Вишня FM");
         GradientDrawable telegramBg = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
             new int[]{Color.rgb(49, 190, 240), Color.rgb(0, 126, 190)});
@@ -119,7 +120,10 @@ public class MainActivity extends Activity {
         playButton.setTextColor(Color.WHITE);
         playButton.setTextSize(34);
         playButton.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        playButton.setIncludeFontPadding(false);
         playButton.setGravity(Gravity.CENTER);
+        playButton.setTextAlignment(TextView.TEXT_ALIGNMENT_CENTER);
+        playButton.setPadding(0, 0, 0, 0);
         GradientDrawable playBg = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
             new int[]{Color.rgb(255, 105, 72), Color.rgb(190, 24, 31)});
         playBg.setShape(GradientDrawable.OVAL);
