@@ -8,19 +8,26 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.RectF;
+import android.graphics.LinearGradient;
+import android.graphics.Shader;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.Gravity;
+import android.view.View;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
 public class MainActivity extends Activity {
     private TextView status;
-    private TextView playButton;
+    private PlayPauseButton playButton;
     private boolean playing = false;
 
     private final BroadcastReceiver receiver = new BroadcastReceiver() {
@@ -29,10 +36,7 @@ public class MainActivity extends Activity {
             if (state != null) {
                 status.setText(state);
                 playing = state.contains("Пауза") || state.contains("відтвор");
-                playButton.setText(playing ? "Ⅱ" : "▶");
-                playButton.setTextSize(playing ? 29 : 40);
-                playButton.setTranslationX(dp(playing ? 0 : 2));
-                playButton.setTranslationY(dp(playing ? 0 : 0));
+                playButton.setPlaying(playing);
             }
         }
     };
@@ -117,24 +121,15 @@ public class MainActivity extends Activity {
         controls.addView(telegram, telegramP);
         telegram.setOnClickListener(v -> startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://t.me/vshn_media"))));
 
-        playButton = new TextView(this);
-        playButton.setText("▶");
-        playButton.setTextColor(Color.WHITE);
-        playButton.setTextSize(40);
-        playButton.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-        playButton.setIncludeFontPadding(false);
-        playButton.setGravity(Gravity.CENTER);
-        playButton.setTextAlignment(TextView.TEXT_ALIGNMENT_CENTER);
-        playButton.setPadding(0, 0, 0, 0);
-        // Optical centering: the right-facing play glyph is visually balanced with a tiny shift.
-        playButton.setTranslationX(dp(2));
-        playButton.setShadowLayer(dp(2), 0, dp(1), 0x66000000);
         GradientDrawable playBg = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
             new int[]{Color.rgb(255, 151, 92), Color.rgb(244, 67, 54), Color.rgb(174, 12, 35)});
         playBg.setShape(GradientDrawable.OVAL);
-        playBg.setStroke(dp(3), 0x55FFFFFF);
+        playBg.setStroke(dp(3), 0x66FFFFFF);
+        playButton = new PlayPauseButton(this);
         playButton.setBackground(playBg);
         playButton.setElevation(dp(9));
+        playButton.setLayerType(View.LAYER_TYPE_SOFTWARE, null);
+        playButton.setContentDescription("Відтворити або призупинити радіо");
         LinearLayout.LayoutParams playP = new LinearLayout.LayoutParams(dp(82), dp(82));
         playP.leftMargin = dp(1);
         playP.rightMargin = dp(22);
@@ -207,5 +202,84 @@ public class MainActivity extends Activity {
         super.onStop();
         try { unregisterReceiver(receiver); } catch (Exception ignored) {}
     }
+
+    // Custom glossy 3D play/pause symbols, drawn independently of font glyphs.
+    private class PlayPauseButton extends View {
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private boolean isPlaying = false;
+
+        PlayPauseButton(Context context) {
+            super(context);
+            setWillNotDraw(false);
+        }
+
+        void setPlaying(boolean value) {
+            isPlaying = value;
+            invalidate();
+        }
+
+        @Override protected void onDraw(Canvas canvas) {
+            super.onDraw(canvas);
+            float cx = getWidth() / 2f;
+            float cy = getHeight() / 2f;
+            float unit = getResources().getDisplayMetrics().density;
+            paint.setStyle(Paint.Style.FILL);
+            paint.setShader(null);
+            paint.setShadowLayer(0, 0, 0, Color.TRANSPARENT);
+
+            if (!isPlaying) {
+                // Slightly oversized play triangle with a beveled, raised edge.
+                Path triangle = new Path();
+                triangle.moveTo(cx - 10f * unit, cy - 19f * unit);
+                triangle.quadTo(cx - 10f * unit, cy - 21f * unit, cx - 7f * unit, cy - 19f * unit);
+                triangle.lineTo(cx + 17f * unit, cy - 1.5f * unit);
+                triangle.quadTo(cx + 20f * unit, cy, cx + 17f * unit, cy + 2f * unit);
+                triangle.lineTo(cx - 7f * unit, cy + 19f * unit);
+                triangle.quadTo(cx - 10f * unit, cy + 21f * unit, cx - 10f * unit, cy + 18f * unit);
+                triangle.close();
+
+                paint.setColor(0x99000000);
+                paint.setShadowLayer(3f * unit, 1.5f * unit, 2.5f * unit, 0x99000000);
+                canvas.drawPath(triangle, paint);
+                paint.clearShadowLayer();
+                paint.setShader(new LinearGradient(cx - 12f * unit, cy - 20f * unit,
+                    cx + 16f * unit, cy + 20f * unit,
+                    new int[]{Color.WHITE, 0xFFFFF0E5, 0xFFFFC7B4}, null, Shader.TileMode.CLAMP));
+                canvas.drawPath(triangle, paint);
+                paint.setShader(null);
+                paint.setStyle(Paint.Style.STROKE);
+                paint.setStrokeWidth(1.15f * unit);
+                paint.setColor(0xCCFFFFFF);
+                canvas.drawPath(triangle, paint);
+                paint.setStyle(Paint.Style.FILL);
+            } else {
+                // Two rounded, individually bevelled pause bars.
+                float barW = 8f * unit;
+                float barH = 31f * unit;
+                float gap = 6f * unit;
+                for (int i = 0; i < 2; i++) {
+                    float left = cx - gap / 2f - barW + i * (barW + gap);
+                    RectF bar = new RectF(left, cy - barH / 2f, left + barW, cy + barH / 2f);
+                    paint.setShader(null);
+                    paint.setColor(0x99000000);
+                    paint.setShadowLayer(3f * unit, 1.2f * unit, 2f * unit, 0x99000000);
+                    canvas.drawRoundRect(bar, 2.3f * unit, 2.3f * unit, paint);
+                    paint.clearShadowLayer();
+                    paint.setShader(new LinearGradient(bar.left, bar.top, bar.right, bar.bottom,
+                        new int[]{Color.WHITE, 0xFFFFF0E5, 0xFFFFC7B4}, null, Shader.TileMode.CLAMP));
+                    canvas.drawRoundRect(bar, 2.3f * unit, 2.3f * unit, paint);
+                    paint.setShader(null);
+                    paint.setStyle(Paint.Style.STROKE);
+                    paint.setStrokeWidth(1f * unit);
+                    paint.setColor(0xCCFFFFFF);
+                    canvas.drawRoundRect(bar, 2.3f * unit, 2.3f * unit, paint);
+                    paint.setStyle(Paint.Style.FILL);
+                }
+            }
+            paint.setShader(null);
+            paint.clearShadowLayer();
+        }
+    }
+
     private int dp(float value) { return (int)(value * getResources().getDisplayMetrics().density + 0.5f); }
 }
