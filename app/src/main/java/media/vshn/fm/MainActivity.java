@@ -30,6 +30,9 @@ public class MainActivity extends Activity {
                 status.setText(state);
                 playing = state.contains("Пауза") || state.contains("відтвор");
                 playButton.setText(playing ? "Ⅱ" : "▶");
+                playButton.setTextSize(playing ? 29 : 40);
+                playButton.setTranslationX(dp(playing ? 0 : 2));
+                playButton.setTranslationY(dp(playing ? 0 : 0));
             }
         }
     };
