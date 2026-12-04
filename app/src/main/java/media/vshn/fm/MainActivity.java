@@ -99,10 +99,17 @@ public class MainActivity extends Activity {
         page.addView(controls, controlsP);
 
         ImageView telegram = new ImageView(this);
-        telegram.setImageResource(R.drawable.ic_telegram);
+        telegram.setImageResource(R.drawable.ic_telegram_mark);
         telegram.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        telegram.setPadding(dp(14), dp(14), dp(14), dp(14));
         telegram.setContentDescription("Telegram — відкрити канал Вишня FM");
-        LinearLayout.LayoutParams telegramP = new LinearLayout.LayoutParams(dp(54), dp(54));
+        GradientDrawable telegramBg = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+            new int[]{Color.rgb(49, 190, 240), Color.rgb(0, 126, 190)});
+        telegramBg.setShape(GradientDrawable.OVAL);
+        telegramBg.setStroke(dp(2), 0x55FFFFFF);
+        telegram.setBackground(telegramBg);
+        telegram.setElevation(dp(5));
+        LinearLayout.LayoutParams telegramP = new LinearLayout.LayoutParams(dp(58), dp(58));
         telegramP.rightMargin = dp(22);
         controls.addView(telegram, telegramP);
         telegram.setOnClickListener(v -> startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://t.me/vshn_media"))));
@@ -126,14 +133,15 @@ public class MainActivity extends Activity {
         playButton.setOnClickListener(v -> toggleRadio());
 
         ImageView share = new ImageView(this);
-        share.setImageResource(R.drawable.ic_share);
+        share.setImageResource(R.drawable.ic_share_mark);
         share.setScaleType(ImageView.ScaleType.FIT_CENTER);
         share.setContentDescription("Поділитися посиланням на Вишня FM");
-        share.setPadding(dp(10), dp(10), dp(10), dp(10));
-        GradientDrawable shareBg = new GradientDrawable();
+        share.setPadding(dp(15), dp(15), dp(15), dp(15));
+        GradientDrawable shareBg = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+            new int[]{0x55FFFFFF, 0x18FFFFFF});
         shareBg.setShape(GradientDrawable.OVAL);
-        shareBg.setColor(0x24FFFFFF);
-        shareBg.setStroke(dp(1), 0x66E7C9C2);
+        shareBg.setStroke(dp(1), 0x88E7C9C2);
+        share.setElevation(dp(4));
         share.setBackground(shareBg);
         LinearLayout.LayoutParams shareP = new LinearLayout.LayoutParams(dp(54), dp(54));
         controls.addView(share, shareP);
