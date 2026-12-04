@@ -117,14 +117,17 @@ public class MainActivity extends Activity {
         playButton = new TextView(this);
         playButton.setText("▶");
         playButton.setTextColor(Color.WHITE);
-        playButton.setTextSize(34);
+        playButton.setTextSize(40);
         playButton.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         playButton.setIncludeFontPadding(false);
         playButton.setGravity(Gravity.CENTER);
         playButton.setTextAlignment(TextView.TEXT_ALIGNMENT_CENTER);
         playButton.setPadding(0, 0, 0, 0);
+        // Optical centering: the right-facing play glyph is visually balanced with a tiny shift.
+        playButton.setTranslationX(dp(2));
+        playButton.setShadowLayer(dp(2), 0, dp(1), 0x66000000);
         GradientDrawable playBg = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-            new int[]{Color.rgb(255, 105, 72), Color.rgb(190, 24, 31)});
+            new int[]{Color.rgb(255, 151, 92), Color.rgb(244, 67, 54), Color.rgb(174, 12, 35)});
         playBg.setShape(GradientDrawable.OVAL);
         playBg.setStroke(dp(3), 0x55FFFFFF);
         playButton.setBackground(playBg);
