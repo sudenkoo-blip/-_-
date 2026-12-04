@@ -126,11 +126,21 @@ public class MainActivity extends Activity {
         playButton.setOnClickListener(v -> toggleRadio());
 
         TextView share = new TextView(this);
-        share.setText("↗");
+        share.setText("↗  ПОДІЛИТИСЯ");
+        share.setContentDescription("Поділитися посиланням на Вишня FM");
         share.setTextColor(Color.WHITE);
-        share.setTextSize(25);
+        share.setTextSize(10);
+        share.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        share.setLetterSpacing(0.035f);
         share.setGravity(Gravity.CENTER);
-        controls.addView(share, new LinearLayout.LayoutParams(dp(52), dp(60)));
+        GradientDrawable shareBg = new GradientDrawable();
+        shareBg.setColor(0x24FFFFFF);
+        shareBg.setCornerRadius(dp(24));
+        shareBg.setStroke(dp(1), 0x66E7C9C2);
+        share.setBackground(shareBg);
+        LinearLayout.LayoutParams shareP = new LinearLayout.LayoutParams(dp(104), dp(46));
+        shareP.leftMargin = dp(2);
+        controls.addView(share, shareP);
         share.setOnClickListener(v -> {
             Intent send = new Intent(Intent.ACTION_SEND);
             send.setType("text/plain");
