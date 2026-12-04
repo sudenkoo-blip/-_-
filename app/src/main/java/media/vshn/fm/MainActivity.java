@@ -8,6 +8,7 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.Gravity;
@@ -16,6 +17,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 public class MainActivity extends Activity {
+    private static final String STREAM_URL = "https://stream.vshn.media/source";
     private TextView status;
     private Button playButton;
     private final BroadcastReceiver receiver = new BroadcastReceiver() {
@@ -82,12 +84,24 @@ public class MainActivity extends Activity {
         status.setGravity(Gravity.CENTER);
         page.addView(status);
 
+        Button onlineButton = new Button(this);
+        onlineButton.setText("↗  Слухати онлайн");
+        onlineButton.setTextSize(15);
+        LinearLayout.LayoutParams onlineParams = new LinearLayout.LayoutParams(-1,dp(52));
+        onlineParams.topMargin = dp(22);
+        page.addView(onlineButton, onlineParams);
+        onlineButton.setOnClickListener(v -> {
+            Intent openStream = new Intent(Intent.ACTION_VIEW, Uri.parse(STREAM_URL));
+            startActivity(openStream);
+        });
+
         TextView footer = new TextView(this);
         footer.setText("vshn.media");
         footer.setTextColor(Color.rgb(130,136,148));
         footer.setTextSize(13);
+        footer.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams foot = new LinearLayout.LayoutParams(-1,-2);
-        foot.topMargin = dp(64);
+        foot.topMargin = dp(42);
         page.addView(footer, foot);
         setContentView(page);
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
