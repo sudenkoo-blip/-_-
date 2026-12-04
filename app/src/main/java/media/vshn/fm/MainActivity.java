@@ -228,14 +228,30 @@ public class MainActivity extends Activity {
             paint.setShadowLayer(0, 0, 0, Color.TRANSPARENT);
 
             if (!isPlaying) {
-                // True equilateral play triangle: all three sides are equal.
-                // Side length = 27 dp; height = side * sqrt(3) / 2.
+                // Equilateral triangle with softly rounded corners, centered by its centroid.
                 float halfSide = 13.5f * unit;
                 float halfHeight = 11.691f * unit;
+                float centerShift = 3.897f * unit;
+                float ax = cx - halfHeight + centerShift;
+                float ay = cy - halfSide;
+                float bx = cx + halfHeight + centerShift;
+                float by = cy;
+                float cx3 = cx - halfHeight + centerShift;
+                float cy3 = cy + halfSide;
+                float cut = 0.12f;
+                float abx = ax + (bx - ax) * cut, aby = ay + (by - ay) * cut;
+                float acx = ax + (cx3 - ax) * cut, acy = ay + (cy3 - ay) * cut;
+                float bcx = bx + (cx3 - bx) * cut, bcy = by + (cy3 - by) * cut;
+                float bax = bx + (ax - bx) * cut, bay = by + (ay - by) * cut;
+                float cax = cx3 + (ax - cx3) * cut, cay = cy3 + (ay - cy3) * cut;
+                float cbx = cx3 + (bx - cx3) * cut, cby = cy3 + (by - cy3) * cut;
                 Path triangle = new Path();
-                triangle.moveTo(cx - halfHeight, cy - halfSide);
-                triangle.lineTo(cx + halfHeight, cy);
-                triangle.lineTo(cx - halfHeight, cy + halfSide);
+                triangle.moveTo(abx, aby);
+                triangle.quadTo(ax, ay, acx, acy);
+                triangle.lineTo(cax, cay);
+                triangle.quadTo(cx3, cy3, cbx, cby);
+                triangle.lineTo(bcx, bcy);
+                triangle.quadTo(bx, by, bax, bay);
                 triangle.close();
 
                 paint.setColor(0x99000000);
