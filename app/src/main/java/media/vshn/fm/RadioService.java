@@ -5,7 +5,6 @@ import android.content.*;
 import android.media.AudioAttributes;
 import android.media.MediaPlayer;
 import android.os.*;
-import android.annotation.Nullable;
 
 public class RadioService extends Service {
     public static final String ACTION_TOGGLE = "media.vshn.fm.TOGGLE";
@@ -96,5 +95,5 @@ public class RadioService extends Service {
         if (player != null) { try { player.reset(); player.release(); } catch (Exception ignored) {} player = null; }
     }
     @Override public void onDestroy() { releasePlayer(); super.onDestroy(); }
-    @Nullable @Override public IBinder onBind(Intent intent) { return null; }
+    @Override public IBinder onBind(Intent intent) { return null; }
 }
