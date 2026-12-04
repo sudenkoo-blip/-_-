@@ -61,6 +61,12 @@ public class MainActivity extends Activity {
         ImageView coverView = new ImageView(this);
         coverView.setImageResource(media.vshn.fm.R.drawable.vshn_cover);
         coverView.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        GradientDrawable coverFrame = new GradientDrawable();
+        coverFrame.setColor(Color.TRANSPARENT);
+        coverFrame.setCornerRadius(dp(24));
+        coverView.setBackground(coverFrame);
+        coverView.setClipToOutline(true);
+        coverView.setElevation(dp(5));
         LinearLayout.LayoutParams artP = new LinearLayout.LayoutParams(dp(252), 0, 1f);
         artP.gravity = Gravity.CENTER_HORIZONTAL;
         artP.topMargin = dp(2);
