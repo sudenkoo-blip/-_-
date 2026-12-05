@@ -39,7 +39,8 @@ public class MainActivity extends Activity {
             String state = intent.getStringExtra("state");
             if (state != null) {
                 status.setText(state);
-                playing = state.contains("Пауза") || state.contains("відтвор");
+                // "В ефірі" means audio is playing; "Пауза" means it is stopped.
+                playing = state.contains("В ефірі") || state.contains("відтвор");
                 playButton.setPlaying(playing);
                 if (waveform != null) waveform.setPlaying(playing);
             }
@@ -52,8 +53,6 @@ public class MainActivity extends Activity {
         getWindow().setNavigationBarColor(Color.rgb(35, 8, 7));
         getWindow().getDecorView().setSystemUiVisibility(0);
 
-        // Scrollable root keeps the layout usable on short screens; system-bar
-        // insets are added below so controls never sit beneath navigation UI.
         ScrollView root = new ScrollView(this);
         root.setFillViewport(true);
         root.setClipToPadding(false);
@@ -275,7 +274,6 @@ public class MainActivity extends Activity {
             paint.setShadowLayer(0, 0, 0, Color.TRANSPARENT);
 
             if (!isPlaying) {
-                // Equilateral triangle with softly rounded corners, centered by its centroid.
                 float halfSide = 13.5f * unit;
                 float halfHeight = 11.691f * unit;
                 float centerShift = 3.897f * unit;
@@ -316,7 +314,6 @@ public class MainActivity extends Activity {
                 canvas.drawPath(triangle, paint);
                 paint.setStyle(Paint.Style.FILL);
             } else {
-                // Two rounded, individually bevelled pause bars.
                 float barW = 8f * unit;
                 float barH = 31f * unit;
                 float gap = 6f * unit;
@@ -388,7 +385,7 @@ public class MainActivity extends Activity {
             super.onDraw(canvas);
             float density = getResources().getDisplayMetrics().density;
             float centerY = getHeight() / 2f;
-            int count =  thirtyBars();
+            int count = thirtyBars();
             float barWidth = 3f * density;
             float gap = 3.2f * density;
             float total = count * barWidth + (count - 1) * gap;
