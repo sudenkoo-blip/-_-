@@ -37,10 +37,12 @@ jobs:
           xcodebuild -project VSHNFM.xcodeproj -scheme VSHNFM -sdk iphoneos -configuration Release -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
       - name: Package build output
         run: |
-          cd ios/build/Build/Products/Release-iphoneos
-          ditto -c -k --sequesterRsrc --keepParent 'VSHN FM.app' "$GITHUB_WORKSPACE/VSHN-FM-iOS-unsigned.zip"
+          mkdir -p "$GITHUB_WORKSPACE/Payload"
+          cp -R "ios/build/Build/Products/Release-iphoneos/VSHN FM.app" "$GITHUB_WORKSPACE/Payload/VSHN FM.app"
+          cd "$GITHUB_WORKSPACE"
+          ditto -c -k --sequesterRsrc --keepParent Payload VSHN-FM.ipa
       - uses: actions/upload-artifact@v4
         with:
-          name: VSHN-FM-iOS-unsigned
-          path: VSHN-FM-iOS-unsigned.zip
+          name: VSHN-FM-iOS-IPA
+          path: VSHN-FM.ipa
           retention-days: 30
