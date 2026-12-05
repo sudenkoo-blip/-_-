@@ -15,6 +15,7 @@ import android.graphics.RectF;
 import android.graphics.LinearGradient;
 import android.graphics.Shader;
 import android.graphics.Typeface;
+import android.animation.ValueAnimator;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Build;
@@ -30,6 +31,7 @@ import android.widget.TextView;
 public class MainActivity extends Activity {
     private TextView status;
     private PlayPauseButton playButton;
+    private WaveformView waveform;
     private boolean playing = false;
 
     private final BroadcastReceiver receiver = new BroadcastReceiver() {
@@ -39,6 +41,7 @@ public class MainActivity extends Activity {
                 status.setText(state);
                 playing = state.contains("Пауза") || state.contains("відтвор");
                 playButton.setPlaying(playing);
+                if (waveform != null) waveform.setPlaying(playing);
             }
         }
     };
@@ -191,6 +194,12 @@ public class MainActivity extends Activity {
             startActivity(Intent.createChooser(send, "Поділитися Вишня FM"));
         });
 
+        waveform = new WaveformView(this);
+        waveform.setContentDescription("Анімована звукова хвиля VSHN FM");
+        LinearLayout.LayoutParams waveP = new LinearLayout.LayoutParams(-1, dp(38));
+        waveP.bottomMargin = dp(5);
+        page.addView(waveform, waveP);
+
         status = new TextView(this);
         status.setText("Натисни ▶, щоб слухати наживо");
         status.setTextColor(Color.rgb(218, 190, 185));
@@ -231,12 +240,14 @@ public class MainActivity extends Activity {
     @Override protected void onStart() {
         super.onStart();
         IntentFilter f = new IntentFilter(RadioService.ACTION_STATE);
+        if (waveform != null && playing) waveform.setPlaying(true);
         if (Build.VERSION.SDK_INT >= 33) registerReceiver(receiver, f, Context.RECEIVER_NOT_EXPORTED);
         else registerReceiver(receiver, f);
     }
     @Override protected void onStop() {
         super.onStop();
         try { unregisterReceiver(receiver); } catch (Exception ignored) {}
+        if (waveform != null) waveform.setPlaying(false);
     }
 
     // Custom glossy 3D play/pause symbols, drawn independently of font glyphs.
@@ -331,6 +342,76 @@ public class MainActivity extends Activity {
             paint.setShader(null);
             paint.clearShadowLayer();
         }
+    }
+
+    // Animated audio waveform shown beneath the playback controls.
+    private class WaveformView extends View {
+        private final Paint wavePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final ValueAnimator animator;
+        private float phase = 0f;
+        private boolean active = false;
+
+        WaveformView(Context context) {
+            super(context);
+            wavePaint.setStyle(Paint.Style.FILL);
+            animator = ValueAnimator.ofFloat(0f, (float)(Math.PI * 2));
+            animator.setDuration(1150);
+            animator.setRepeatCount(ValueAnimator.INFINITE);
+            animator.addUpdateListener(a -> {
+                phase = (float) a.getAnimatedValue();
+                invalidate();
+            });
+        }
+
+        void setPlaying(boolean value) {
+            active = value;
+            if (value && getWindowToken() != null) {
+                if (!animator.isStarted()) animator.start();
+            } else {
+                animator.cancel();
+                phase = 0f;
+                invalidate();
+            }
+        }
+
+        @Override protected void onAttachedToWindow() {
+            super.onAttachedToWindow();
+            if (active && !animator.isStarted()) animator.start();
+        }
+
+        @Override protected void onDetachedFromWindow() {
+            animator.cancel();
+            super.onDetachedFromWindow();
+        }
+
+        @Override protected void onDraw(Canvas canvas) {
+            super.onDraw(canvas);
+            float density = getResources().getDisplayMetrics().density;
+            float centerY = getHeight() / 2f;
+            int count =  thirtyBars();
+            float barWidth = 3f * density;
+            float gap = 3.2f * density;
+            float total = count * barWidth + (count - 1) * gap;
+            float startX = (getWidth() - total) / 2f;
+            for (int i = 0; i < count; i++) {
+                float envelope = 0.22f + 0.78f * (float)Math.pow(
+                    Math.sin(Math.PI * (i + 1) / (count + 1)), 0.7);
+                float pulse = active
+                    ? 0.18f + 0.82f * (0.5f + 0.5f * (float)Math.sin(phase * 2.0f + i * 0.72f))
+                    : 0.12f;
+                float height = (active ? 25f : 4f) * density * envelope * (active ? pulse : 1f);
+                float left = startX + i * (barWidth + gap);
+                RectF bar = new RectF(left, centerY - height / 2f,
+                    left + barWidth, centerY + height / 2f);
+                int alpha = active ? 225 : 95;
+                int color = i % 3 == 0 ? Color.rgb(255, 190, 145)
+                    : (i % 3 == 1 ? Color.rgb(255, 111, 91) : Color.rgb(225, 74, 83));
+                wavePaint.setColor((alpha << 24) | (color & 0x00FFFFFF));
+                canvas.drawRoundRect(bar, barWidth, barWidth, wavePaint);
+            }
+        }
+
+        private int thirtyBars() { return 31; }
     }
 
     private int dp(float value) { return (int)(value * getResources().getDisplayMetrics().density + 0.5f); }
