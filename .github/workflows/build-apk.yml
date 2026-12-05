@@ -6,7 +6,7 @@ on:
     branches: [main, master]
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -38,10 +38,29 @@ jobs:
       - name: Build debug APK
         run: gradle --no-daemon assembleDebug
 
+      - name: Prepare APK for public download
+        run: |
+          mkdir -p dist
+          cp app/build/outputs/apk/debug/app-debug.apk dist/VSHN-FM.apk
+
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: VSHN-FM-APK
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: dist/VSHN-FM.apk
           if-no-files-found: error
           retention-days: 30
+
+      - name: Publish latest APK release
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: android-latest
+          name: VSHN FM — остання версія для Android
+          body: |
+            Остання автоматично зібрана версія VSHN FM для Android.
+
+            Завантажте файл VSHN-FM.apk та встановіть його на телефон. Якщо Android попросить дозвіл, дозвольте встановлення програм із цього джерела.
+          files: dist/VSHN-FM.apk
+          overwrite_files: true
+          make_latest: true
