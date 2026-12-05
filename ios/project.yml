@@ -1,0 +1,23 @@
+name: VSHNFM
+options:
+  bundleIdPrefix: media.vshn
+  deploymentTarget:
+    iOS: "16.0"
+targets:
+  VSHNFM:
+    type: application
+    platform: iOS
+    sources:
+      - path: Sources
+      - path: Resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: media.vshn.fm.ios
+        PRODUCT_NAME: VSHN FM
+        SWIFT_VERSION: 5.0
+        TARGETED_DEVICE_FAMILY: "1"
+        INFOPLIST_KEY_CFBundleDisplayName: Вишня FM
+        INFOPLIST_KEY_UIBackgroundModes:
+          - audio
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        GENERATE_INFOPLIST_FILE: YES
