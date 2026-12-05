@@ -1,22 +1,13 @@
-name: Build VSHN FM Android APK
+name: Build VSHN FM Debug APK
 
 on:
   workflow_dispatch:
   push:
     branches: [main, master]
 
-permissions:
-  contents: write
-
 jobs:
   build:
     runs-on: ubuntu-latest
-    env:
-      ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/vshn-release.jks
-      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
@@ -41,58 +32,23 @@ jobs:
         with:
           gradle-version: '8.7'
 
-      - name: Build Debug APK (always)
+      - name: Build Debug APK
         run: gradle --no-daemon assembleDebug
+
+      - name: Verify APK exists
+        run: |
+          test -s app/build/outputs/apk/debug/app-debug.apk
+          ls -lh app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Prepare APK artifact
+        run: |
+          mkdir -p dist
+          cp app/build/outputs/apk/debug/app-debug.apk dist/VSHN-FM-Debug.apk
 
       - name: Upload Debug APK
         uses: actions/upload-artifact@v4
         with:
           name: VSHN-FM-Debug-APK
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: dist/VSHN-FM-Debug.apk
           if-no-files-found: error
           retention-days: 30
-
-      - name: Prepare persistent release signing key
-        if: env.ANDROID_KEYSTORE_BASE64 != '' && env.ANDROID_KEYSTORE_PASSWORD != '' && env.ANDROID_KEY_ALIAS != '' && env.ANDROID_KEY_PASSWORD != ''
-        shell: bash
-        run: |
-          set -euo pipefail
-          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$ANDROID_KEYSTORE_PATH"
-          test -s "$ANDROID_KEYSTORE_PATH"
-
-      - name: Build signed Release APK
-        if: env.ANDROID_KEYSTORE_BASE64 != '' && env.ANDROID_KEYSTORE_PASSWORD != '' && env.ANDROID_KEY_ALIAS != '' && env.ANDROID_KEY_PASSWORD != ''
-        run: gradle --no-daemon assembleRelease
-
-      - name: Verify Release APK signature
-        if: env.ANDROID_KEYSTORE_BASE64 != '' && env.ANDROID_KEYSTORE_PASSWORD != '' && env.ANDROID_KEY_ALIAS != '' && env.ANDROID_KEY_PASSWORD != ''
-        run: apksigner verify --verbose app/build/outputs/apk/release/app-release.apk
-
-      - name: Prepare Release APK
-        if: env.ANDROID_KEYSTORE_BASE64 != '' && env.ANDROID_KEYSTORE_PASSWORD != '' && env.ANDROID_KEY_ALIAS != '' && env.ANDROID_KEY_PASSWORD != ''
-        run: |
-          mkdir -p dist
-          cp app/build/outputs/apk/release/app-release.apk dist/VSHN-FM.apk
-
-      - name: Upload Release APK
-        if: env.ANDROID_KEYSTORE_BASE64 != '' && env.ANDROID_KEYSTORE_PASSWORD != '' && env.ANDROID_KEY_ALIAS != '' && env.ANDROID_KEY_PASSWORD != ''
-        uses: actions/upload-artifact@v4
-        with:
-          name: VSHN-FM-Release-APK
-          path: dist/VSHN-FM.apk
-          if-no-files-found: error
-          retention-days: 30
-
-      - name: Publish latest Release APK
-        if: (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master') && env.ANDROID_KEYSTORE_BASE64 != '' && env.ANDROID_KEYSTORE_PASSWORD != '' && env.ANDROID_KEY_ALIAS != '' && env.ANDROID_KEY_PASSWORD != ''
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: android-latest
-          name: VSHN FM — остання версія для Android
-          body: |
-            Остання підписана Release-версія VSHN FM для Android.
-
-            Завантажте VSHN-FM.apk та встановіть на телефон.
-          files: dist/VSHN-FM.apk
-          overwrite_files: true
-          make_latest: true
