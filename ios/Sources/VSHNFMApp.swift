@@ -115,7 +115,7 @@ struct AudioWaveform: View {
         TimelineView(.animation(minimumInterval: 1.0 / 24.0, paused: !isPlaying)) { timeline in
             let time = timeline.date.timeIntervalSinceReferenceDate
             HStack(alignment: .center, spacing: 3) {
-                ForEach(0..<31, id: \\.self) { index in
+                ForEach(0..<31, id: \.self) { index in
                     let envelope = 0.22 + 0.78 * pow(
                         sin(Double.pi * Double(index + 1) / 32.0), 0.7
                     )
@@ -130,7 +130,7 @@ struct AudioWaveform: View {
                                     ? Color(red: 1.0, green: 0.44, blue: 0.36)
                                     : Color(red: 0.88, green: 0.29, blue: 0.33))
                         )
-                        .frame(width: 3, height: isPlaying ? 25 * envelope * pulse : 4)
+                        .frame(width: 3, height: CGFloat(isPlaying ? 25 * envelope * pulse : 4))
                         .opacity(isPlaying ? 0.95 : 0.42)
                 }
             }
