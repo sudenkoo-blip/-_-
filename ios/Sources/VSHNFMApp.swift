@@ -73,6 +73,11 @@ struct RadioView: View {
                     }
                     .padding(.bottom, 10)
 
+                    AudioWaveform(isPlaying: radio.isPlaying)
+                        .frame(height: 38)
+                        .padding(.bottom, 5)
+                        .accessibilityLabel("Анімована звукова хвиля VSHN FM")
+
                     Text(radio.status)
                         .font(.system(size: 12, weight: .medium))
                         .foregroundStyle(Color(red: 0.86, green: 0.75, blue: 0.72))
@@ -100,6 +105,37 @@ struct RadioView: View {
             .background(LinearGradient(colors: [Color(red: 0.19, green: 0.086, blue: 0.086), Color(red: 0.28, green: 0.059, blue: 0.051), Color(red: 0.106, green: 0.031, blue: 0.031)], startPoint: .top, endPoint: .bottom).ignoresSafeArea())
         }
         .preferredColorScheme(.dark)
+    }
+}
+
+struct AudioWaveform: View {
+    let isPlaying: Bool
+
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 1.0 / 24.0, paused: !isPlaying)) { timeline in
+            let time = timeline.date.timeIntervalSinceReferenceDate
+            HStack(alignment: .center, spacing: 3) {
+                ForEach(0..<31, id: \\.self) { index in
+                    let envelope = 0.22 + 0.78 * pow(
+                        sin(Double.pi * Double(index + 1) / 32.0), 0.7
+                    )
+                    let pulse = 0.18 + 0.82 * (
+                        0.5 + 0.5 * sin(time * 4.2 + Double(index) * 0.72)
+                    )
+                    Capsule()
+                        .fill(
+                            index % 3 == 0
+                                ? Color(red: 1.0, green: 0.75, blue: 0.57)
+                                : (index % 3 == 1
+                                    ? Color(red: 1.0, green: 0.44, blue: 0.36)
+                                    : Color(red: 0.88, green: 0.29, blue: 0.33))
+                        )
+                        .frame(width: 3, height: isPlaying ? 25 * envelope * pulse : 4)
+                        .opacity(isPlaying ? 0.95 : 0.42)
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
     }
 }
 
