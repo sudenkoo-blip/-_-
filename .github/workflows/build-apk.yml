@@ -1,4 +1,4 @@
-name: Build VSHN FM APK
+name: Build VSHN FM Release APK
 
 on:
   workflow_dispatch:
@@ -11,6 +11,12 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/vshn-release.jks
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
@@ -35,32 +41,47 @@ jobs:
         with:
           gradle-version: '8.7'
 
-      - name: Build debug APK
-        run: gradle --no-daemon assembleDebug
+      - name: Prepare persistent release signing key
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "$ANDROID_KEYSTORE_BASE64" || -z "$ANDROID_KEYSTORE_PASSWORD" || -z "$ANDROID_KEY_ALIAS" || -z "$ANDROID_KEY_PASSWORD" ]]; then
+            echo "::error::Release signing secrets are missing. Add ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS and ANDROID_KEY_PASSWORD in GitHub repository secrets."
+            exit 1
+          fi
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$ANDROID_KEYSTORE_PATH"
+          test -s "$ANDROID_KEYSTORE_PATH"
+
+      - name: Build signed Release APK
+        run: gradle --no-daemon assembleRelease
+
+      - name: Verify APK signature
+        run: |
+          apksigner verify --verbose app/build/outputs/apk/release/app-release.apk
 
       - name: Prepare APK for public download
         run: |
           mkdir -p dist
-          cp app/build/outputs/apk/debug/app-debug.apk dist/VSHN-FM.apk
+          cp app/build/outputs/apk/release/app-release.apk dist/VSHN-FM.apk
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: VSHN-FM-APK
+          name: VSHN-FM-Release-APK
           path: dist/VSHN-FM.apk
           if-no-files-found: error
           retention-days: 30
 
-      - name: Publish latest APK release
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+      - name: Publish latest Release APK
+        if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: android-latest
           name: VSHN FM — остання версія для Android
           body: |
-            Остання автоматично зібрана версія VSHN FM для Android.
+            Остання підписана Release-версія VSHN FM для Android.
 
-            Завантажте файл VSHN-FM.apk та встановіть його на телефон. Якщо Android попросить дозвіл, дозвольте встановлення програм із цього джерела.
+            Завантажте VSHN-FM.apk та встановіть на телефон.
           files: dist/VSHN-FM.apk
           overwrite_files: true
           make_latest: true
