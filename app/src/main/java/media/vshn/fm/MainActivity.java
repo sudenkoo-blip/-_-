@@ -21,6 +21,8 @@ import android.os.Build;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
+import android.view.WindowInsets;
+import android.widget.ScrollView;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -47,10 +49,36 @@ public class MainActivity extends Activity {
         getWindow().setNavigationBarColor(Color.rgb(35, 8, 7));
         getWindow().getDecorView().setSystemUiVisibility(0);
 
+        // Scrollable root keeps the layout usable on short screens; system-bar
+        // insets are added below so controls never sit beneath navigation UI.
+        ScrollView root = new ScrollView(this);
+        root.setFillViewport(true);
+        root.setClipToPadding(false);
+        root.setVerticalScrollBarEnabled(false);
+
         LinearLayout page = new LinearLayout(this);
         page.setOrientation(LinearLayout.VERTICAL);
         page.setGravity(Gravity.CENTER_HORIZONTAL);
         page.setPadding(dp(22), dp(18), dp(22), dp(12));
+        root.addView(page, new ScrollView.LayoutParams(-1, -2));
+
+        final int baseLeft = dp(22), baseTop = dp(18), baseRight = dp(22), baseBottom = dp(12);
+        root.setOnApplyWindowInsetsListener((v, insets) -> {
+            int left = 0, topInset = 0, right = 0, bottomInset = 0;
+            if (Build.VERSION.SDK_INT >= 30) {
+                android.graphics.Insets bars = insets.getInsets(
+                    WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+                left = bars.left; topInset = bars.top; right = bars.right; bottomInset = bars.bottom;
+            } else {
+                topInset = insets.getSystemWindowInsetTop();
+                bottomInset = insets.getSystemWindowInsetBottom();
+                left = insets.getSystemWindowInsetLeft();
+                right = insets.getSystemWindowInsetRight();
+            }
+            page.setPadding(baseLeft + left, baseTop + topInset,
+                baseRight + right, baseBottom + bottomInset);
+            return insets;
+        });
         GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
             new int[]{Color.rgb(48, 22, 22), Color.rgb(72, 15, 13), Color.rgb(27, 8, 8)});
         page.setBackground(bg);
@@ -74,7 +102,12 @@ public class MainActivity extends Activity {
         coverView.setBackground(coverFrame);
         coverView.setClipToOutline(true);
         coverView.setElevation(dp(5));
-        LinearLayout.LayoutParams artP = new LinearLayout.LayoutParams(dp(252), 0, 1f);
+        android.util.DisplayMetrics metrics = getResources().getDisplayMetrics();
+        float screenWidthDp = metrics.widthPixels / metrics.density;
+        float screenHeightDp = metrics.heightPixels / metrics.density;
+        int coverSize = dp(Math.max(132f, Math.min(252f,
+            Math.min(screenWidthDp - 44f, screenHeightDp * 0.30f))));
+        LinearLayout.LayoutParams artP = new LinearLayout.LayoutParams(coverSize, coverSize);
         artP.gravity = Gravity.CENTER_HORIZONTAL;
         artP.topMargin = dp(2);
         artP.bottomMargin = dp(8);
@@ -101,7 +134,9 @@ public class MainActivity extends Activity {
         LinearLayout controls = new LinearLayout(this);
         controls.setOrientation(LinearLayout.HORIZONTAL);
         controls.setGravity(Gravity.CENTER);
-        LinearLayout.LayoutParams controlsP = new LinearLayout.LayoutParams(-1, dp(92));
+        float controlScale = Math.min(1f, Math.max(0.72f, (screenWidthDp - 44f) / 238f));
+        int controlHeight = dp(92f * controlScale);
+        LinearLayout.LayoutParams controlsP = new LinearLayout.LayoutParams(-1, controlHeight);
         controlsP.bottomMargin = dp(6);
         page.addView(controls, controlsP);
 
@@ -116,8 +151,8 @@ public class MainActivity extends Activity {
         telegramBg.setStroke(dp(2), 0xAAFFFFFF);
         telegram.setBackground(telegramBg);
         telegram.setElevation(dp(7));
-        LinearLayout.LayoutParams telegramP = new LinearLayout.LayoutParams(dp(58), dp(58));
-        telegramP.rightMargin = dp(22);
+        LinearLayout.LayoutParams telegramP = new LinearLayout.LayoutParams(dp(58f * controlScale), dp(58f * controlScale));
+        telegramP.rightMargin = dp(22f * controlScale);
         controls.addView(telegram, telegramP);
         telegram.setOnClickListener(v -> startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://t.me/vshn_media"))));
 
@@ -130,9 +165,9 @@ public class MainActivity extends Activity {
         playButton.setElevation(dp(9));
         playButton.setLayerType(View.LAYER_TYPE_SOFTWARE, null);
         playButton.setContentDescription("Відтворити або призупинити радіо");
-        LinearLayout.LayoutParams playP = new LinearLayout.LayoutParams(dp(82), dp(82));
-        playP.leftMargin = dp(1);
-        playP.rightMargin = dp(22);
+        LinearLayout.LayoutParams playP = new LinearLayout.LayoutParams(dp(82f * controlScale), dp(82f * controlScale));
+        playP.leftMargin = dp(1f * controlScale);
+        playP.rightMargin = dp(22f * controlScale);
         controls.addView(playButton, playP);
         playButton.setOnClickListener(v -> toggleRadio());
 
@@ -147,7 +182,7 @@ public class MainActivity extends Activity {
         shareBg.setStroke(dp(1), 0x88E7C9C2);
         share.setElevation(dp(4));
         share.setBackground(shareBg);
-        LinearLayout.LayoutParams shareP = new LinearLayout.LayoutParams(dp(54), dp(54));
+        LinearLayout.LayoutParams shareP = new LinearLayout.LayoutParams(dp(54f * controlScale), dp(54f * controlScale));
         controls.addView(share, shareP);
         share.setOnClickListener(v -> {
             Intent send = new Intent(Intent.ACTION_SEND);
@@ -181,7 +216,8 @@ public class MainActivity extends Activity {
         page.addView(online, onlineP);
         online.setOnClickListener(v -> startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://www.vshn.media/"))));
 
-        setContentView(page);
+        setContentView(root);
+        root.requestApplyInsets();
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
             requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 10);
     }
