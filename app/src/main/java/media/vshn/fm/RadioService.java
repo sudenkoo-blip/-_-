@@ -14,9 +14,12 @@ public class RadioService extends Service {
     private static final String CHANNEL = "vshn_radio";
     private static final int NOTIFICATION_ID = 972;
     private static final String STREAM_URL = "https://stream.vshn.media/source";
+
     private MediaPlayer player;
     private boolean preparing = false;
     private boolean playing = false;
+    // Invalidates callbacks from an earlier connection attempt.
+    private int connectionGeneration = 0;
 
     @Override public void onCreate() {
         super.onCreate();
@@ -37,33 +40,72 @@ public class RadioService extends Service {
     }
 
     private void resume() {
+        // Always reconnect instead of resuming an old buffered position.
+        if (player != null || preparing) releasePlayer();
         startForeground(NOTIFICATION_ID, notification("Підключення до ефіру…", false));
-        if (player != null && !preparing) {
-            try { player.start(); playing = true; publish("▶ В ефірі"); updateNotification(); }
-            catch (Exception e) { publish("Не вдалося відновити відтворення"); }
-            return;
-        }
-        if (preparing) return;
+
+        final int generation = ++connectionGeneration;
+        final MediaPlayer newPlayer = new MediaPlayer();
+        player = newPlayer;
         preparing = true;
-        releasePlayer();
-        player = new MediaPlayer();
-        player.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build());
-        player.setOnPreparedListener(mp -> {
+        playing = false;
+
+        newPlayer.setAudioAttributes(new AudioAttributes.Builder()
+            .setUsage(AudioAttributes.USAGE_MEDIA)
+            .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+            .build());
+
+        newPlayer.setOnPreparedListener(mp -> {
+            if (mp != player || generation != connectionGeneration) {
+                mp.release();
+                return;
+            }
             preparing = false;
-            try { mp.start(); playing = true; publish("▶ В ефірі"); updateNotification(); }
-            catch (Exception e) { publish("Помилка запуску ефіру"); }
+            try {
+                mp.start();
+                playing = true;
+                publish("▶ В ефірі");
+                updateNotification();
+            } catch (Exception e) {
+                playing = false;
+                releasePlayer();
+                publish("Помилка запуску ефіру");
+                updateNotification();
+            }
         });
-        player.setOnErrorListener((mp, what, extra) -> {
-            preparing = false; playing = false; publish("Помилка потоку. Спробуйте ще раз"); updateNotification(); return true;
+
+        newPlayer.setOnErrorListener((mp, what, extra) -> {
+            if (mp == player && generation == connectionGeneration) {
+                preparing = false;
+                playing = false;
+                releasePlayer();
+                publish("Помилка потоку. Спробуйте ще раз");
+                updateNotification();
+            }
+            return true;
         });
-        try { player.setDataSource(STREAM_URL); player.prepareAsync(); }
-        catch (Exception e) { preparing = false; playing = false; publish("Не вдалося підключитися до потоку"); updateNotification(); }
+
+        try {
+            newPlayer.setDataSource(STREAM_URL);
+            newPlayer.prepareAsync();
+        } catch (Exception e) {
+            if (newPlayer == player && generation == connectionGeneration) {
+                preparing = false;
+                playing = false;
+                releasePlayer();
+                publish("Не вдалося підключитися до потоку");
+                updateNotification();
+            }
+        }
     }
 
     private void pause() {
-        if (player != null && player.isPlaying()) player.pause();
-        preparing = false; playing = false;
-        publish("Пауза"); updateNotification();
+        // Stop the connection completely so Play starts at the current live point.
+        releasePlayer();
+        preparing = false;
+        playing = false;
+        publish("Пауза");
+        updateNotification();
     }
 
     private void publish(String state) {
@@ -88,12 +130,32 @@ public class RadioService extends Service {
     }
 
     private void updateNotification() {
-        ((NotificationManager)getSystemService(NOTIFICATION_SERVICE)).notify(NOTIFICATION_ID, notification(playing ? "▶ В ефірі" : "Пауза", playing));
+        ((NotificationManager)getSystemService(NOTIFICATION_SERVICE))
+            .notify(NOTIFICATION_ID, notification(playing ? "▶ В ефірі" : "Пауза", playing));
     }
 
     private void releasePlayer() {
-        if (player != null) { try { player.reset(); player.release(); } catch (Exception ignored) {} player = null; }
+        // Invalidate any pending onPrepared/onError callback before releasing.
+        connectionGeneration++;
+        MediaPlayer oldPlayer = player;
+        player = null;
+        preparing = false;
+        playing = false;
+        if (oldPlayer != null) {
+            try {
+                oldPlayer.setOnPreparedListener(null);
+                oldPlayer.setOnErrorListener(null);
+                oldPlayer.setOnCompletionListener(null);
+                oldPlayer.reset();
+                oldPlayer.release();
+            } catch (Exception ignored) {}
+        }
     }
-    @Override public void onDestroy() { releasePlayer(); super.onDestroy(); }
+
+    @Override public void onDestroy() {
+        releasePlayer();
+        super.onDestroy();
+    }
+
     @Override public IBinder onBind(Intent intent) { return null; }
 }
